@@ -266,7 +266,7 @@ TrafficSliver의 join 파일에서도 같은 흔적을 찾아 똑같이 처리�
 | 용도 | 환경 | 비고 |
 |---|---|---|
 | 전처리·피처 추출, closed-world 트리 모델, 재현 확인 | Windows 11, Intel Core i5-1235U (10코어 12스레드), RAM 16GB, GPU 없음 | sklearn `n_jobs=-1`로 전체 코어 사용 |
-| open-world 실험 (E1~E10, test) | Apple M3 노트북, CPU | 모델 비교 전체 약 25분, 격자 탐색 약 45분 |
+| open-world 실험 (E1~E10, test) | macOS, Apple M3 (8코어: 성능 4 + 효율 4), RAM 16GB, CPU만 사용 | 모델 비교 전체 약 25분, 격자 탐색 약 45분 |
 | TrafficSliver 피처·RF | Windows PC, RAM 32GB, CPU | RF 200 트리가 약 9.1GB 사용 (95클래스 × 깊은 트리) |
 | DF 1D-CNN | Google Colab, NVIDIA T4 GPU | epoch당 약 5초 (로컬 CPU는 epoch당 약 8분) |
 
