@@ -9,6 +9,7 @@
   ensemble  cw_ensemble.png   단일 최고 vs 섞는 방법 4가지 (마지막으로 돌린 ensemble 결과 기준)
   folds     cw_folds.png      fold별 정확도. fold 4(inst 19 포함)에서 모두 떨어지는 것과 앙상블이 메우는 것
   diversity cw_diversity.png  두 모델이 서로 다르게 예측하는 비율. 앙상블이 왜 오르는지(다양성) 설명
+  test      cw_test.png       모델별 CV vs test(1회) 정확도, test 중 inst 19. 저장된 test 예측만 읽는다
 
 ※ ensemble 그래프는 results/cw_ensemble.json(마지막 ensemble 실행)을 그린다.
   최종 후보로 ensemble을 한 번 더 돌린 뒤 그리면 된다.
@@ -159,7 +160,39 @@ def fig_diversity():
     P.save(fig, 'cw_diversity.png')
 
 
-FIGS = {'models': fig_models, 'ensemble': fig_ensemble, 'folds': fig_folds, 'diversity': fig_diversity}
+def fig_test():
+    """저장된 test 예측(results/cw_test/*.npz)만 읽는다. test를 다시 돌리지 않는다."""
+    o, y, _ = oofs()
+    e = json.load(open(os.path.join(cw.RES, 'cw_ensemble.json'), encoding='utf-8'))
+    rows = []  # (이름, CV, test, test inst 19)
+    for f in os.listdir(cw.TEST_DIR):
+        if not f.endswith('.npz') or f.endswith('_test.npz'):
+            continue
+        z = np.load(os.path.join(cw.TEST_DIR, f))
+        n = f[:-4]
+        cv = e['results']['stack']['cv'] if n.startswith('stack_') else acc(o, y, n)
+        ok = z['pred'] == z['y']
+        rows.append(('stack 7개 (최종)' if n.startswith('stack_') else n, cv, ok.mean(), ok[z['inst'] == 19].mean()))
+    rows.sort(key=lambda r: r[2])
+    fig, ax = plt.subplots(figsize=(7.5, 0.45 * len(rows) + 1.3))
+    for i, (lab, cv, te, i19) in enumerate(rows):
+        ax.plot([cv * 100, te * 100], [i, i], color='#c9c8c3', lw=2, zorder=1)
+        ax.scatter(cv * 100, i, color=INK2, marker='D', s=30, zorder=2)
+        ax.scatter(te * 100, i, color=C[1] if lab.startswith('stack') else C[0], s=45, zorder=3)
+        ax.scatter(i19 * 100, i, color=C[3], marker='x', s=35, zorder=2)
+        ax.text(max(te, cv) * 100 + 0.25, i, f'{te * 100:.2f}%', va='center', fontsize=8.5, color=INK)
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows])
+    ax.set_xlabel('정확도 (%)  ·  test 1,900개 (1회)  ·  inst 19 = test 중 마지막 방문 95개')
+    ax.set_title('closed-world test: CV 추정이 test에서 유지된다')
+    ax.legend(handles=[plt.Line2D([], [], color=INK2, marker='D', ls='', label='CV (train 5-fold)'),
+                       plt.Line2D([], [], color=C[0], marker='o', ls='', label='test'),
+                       plt.Line2D([], [], color=C[3], marker='x', ls='', label='test 중 inst 19')],
+              loc='upper center', bbox_to_anchor=(0.5, -0.14), ncol=3, fontsize=8.5)
+    P.save(fig, 'cw_test.png')
+
+
+FIGS = {'models': fig_models, 'ensemble': fig_ensemble, 'folds': fig_folds, 'diversity': fig_diversity,
+        'test': fig_test}
 
 if __name__ == '__main__':
     for k in (sys.argv[1:] or FIGS):
