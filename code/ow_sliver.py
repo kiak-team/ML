@@ -212,7 +212,7 @@ def run(subset):
                       f'wrong_site {r1["wrong_site"]}'})
             cm, labels, _ = unmon_confusion(y, pred)
             pd.DataFrame(cm, index=labels, columns=labels).to_csv(
-                os.path.join(R.ROOT, 'results', 'confusion', f'{exp_id}.csv'))
+                R.confusion_csv(exp_id))
             summary.append((kind, skip, r['TPR'], r['FPR'], cw, b[0.001], b[0.01], b[0.05], r['det_TPR']))
     print('\n## 요약 (검증 fold 0): kind skip | argmax TPR FPR | closed-world | 최고 TPR @FPR≤0.1% 1% 5% | argmax det_TPR')
     for row in summary:

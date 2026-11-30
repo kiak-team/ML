@@ -523,7 +523,8 @@ ML/
 ├── code/          실행 코드 (아래 표)
 ├── features/      추출된 피처 CSV (closed-world·open-world용은 저장소에 포함)
 ├── splits/        train/test/fold 분할 파일 (행 단위 고정)
-├── results/       실험 결과 CSV, 최적 하이퍼파라미터, test 예측, 혼동행렬
+├── results/       실험 결과 CSV, 최적 하이퍼파라미터, test 예측
+│   └── confusion/ open-world 혼동행렬 (실험별 하위 폴더 E1~E10, TEST, DRY)
 ├── figures/       그래프
 ├── logs/          모든 실험의 실행 로그 (숫자의 원본)
 ├── reports/       open-world 실험 리포트
@@ -532,21 +533,59 @@ ML/
 └── requirements.txt
 ```
 
+`code/` 안의 파일은 서로 import하므로 한 폴더에 둡니다. 역할별로 나누면 아래와 같습니다. **굵게** 표시한 것이 최종 결과를 내는 코드이고, 나머지는 그 결정에 이르기까지의 점검·비교 실험입니다(근거 로그는 `logs/`에 같은 이름으로 있습니다).
+
+**공통 (데이터·피처·실험 도구)**
+
 | 파일 | 역할 |
 |---|---|
-| `code/load_data.py` | 공용 데이터 로더. pkl·zip 읽기, 방향·시각 변환, test 분할 규칙(`mon_is_test`) |
-| `code/features*.py` | 피처 추출 (기본, 추가, open-world, TrafficSliver) |
-| `code/experiment.py` | 피처 그룹 선택 + 모델 CV 실험 도구, 공통 전처리(`build`) |
-| `code/sequences.py` | DF 입력용 고정 길이 방향·시각 시퀀스 |
-| `code/cw_tuning.py` | closed-world 튜닝·앙상블·test |
-| `code/cw_df.py` | DF 1D-CNN (PyTorch) |
-| `code/cw_error.py`, `code/cw_plots.py` | closed-world 오류 분석, 그래프 |
-| `code/openworld.py` | open-world CV 도구 |
-| `code/ow_run.py`, `code/ow_models.py` | open-world 실험 E1~E10 |
-| `code/ow_metrics.py` | open-world 지표(TPR, FPR, precision, 임계값) |
-| `code/ow_test.py` | open-world test 1회 |
-| `code/ow_splits.py` | `splits/*.csv` 생성 |
-| `code/final_test_sliver.py`, `code/openworld_sliver.py` | TrafficSliver 최종 평가 |
+| **`load_data.py`** | 공용 데이터 로더. pkl·zip 읽기, 방향·시각 변환, test 분할 규칙(`mon_is_test`) |
+| **`features.py`**, **`features_extra.py`**, **`features_extra2.py`** | 피처 추출: 기본 55개, 추가 150개, 추가 171개 |
+| **`features_ow.py`** | open-world용 피처 (앞 K셀을 버리고 다시 계산) |
+| **`experiment.py`** | 피처 그룹 선택 + 모델 CV 실험 도구, 공통 전처리(`build`) |
+| **`sequences.py`** | DF 입력용 고정 길이 방향·시각 시퀀스 |
+| `plots.py` | 데이터 분포·피처 단계·중요도 그래프 |
+| `look_at_data.ipynb` | pkl 데이터 구조를 처음 보는 사람용 노트북 |
+| `check_data.py`, `explore.py` | 데이터 품질 점검, 기본 통계 |
+| `check_features.py`, `feature_importance.py`, `feature_importance_cv.py` | 피처 점검·중요도 (train 안에서만 다시 계산한 버전 포함) |
+| `run_stages.py`, `run_model_stages.py`, `run_scaling_stages.py` | 피처 단계별·모델별·전처리별 비교 배치 |
+| `check_test_split.py` | test 분할 방식 비교 (inst 19 문제) |
+| `eval_nearest_centroid.py` | nearest-centroid 재평가 (η² 피처 선택 누수 수정) |
+
+**closed-world**
+
+| 파일 | 역할 |
+|---|---|
+| **`cw_tuning.py`** | 모델 튜닝·비교·stacking 앙상블·test 1회 |
+| **`cw_df.py`** | DF 1D-CNN (PyTorch) |
+| `cw_error.py`, `cw_plots.py` | 오류 분석, 그래프 |
+| `closed_world_experiments.ipynb`, `rerun_cw_experiments.py` | 초기 실험 노트북과 그 수정 재실험 |
+
+**open-world**
+
+| 파일 | 역할 |
+|---|---|
+| **`ow_run.py`**, **`ow_models.py`** | 실험 E1~E10 |
+| **`ow_metrics.py`** | 지표(TPR, FPR, precision, 임계값) — `tests/`에 단위 테스트 |
+| **`ow_splits.py`** | `splits/*.csv` 생성 |
+| **`ow_test.py`** | test 1회 |
+| `openworld.py` | open-world CV 도구 |
+| `run_ow_stages.py`, `run_ow_model_stages.py` | 피처 단계·모델 비교 배치 |
+| `ow_leak_check.py`, `check_openworld_gap.py` | 앞 14셀 누수 검증, 점수 출처 분해 |
+| `feature_importance_ow.py` | 피처 그룹 permutation 중요도 |
+
+**가산점: TrafficSliver**
+
+| 파일 | 역할 |
+|---|---|
+| **`features_sliver.py`**, `features_sliver2.py`, `features_sliver3.py` | npz → 피처 CSV (기본 + 시간 피처 1·2·3차) |
+| **`features_time.py`**, `features_time2.py`, `features_time3.py` | 시간 피처 정의 |
+| **`final_test_sliver.py`** | closed-world test 1회 |
+| **`openworld_sliver.py`**, `ow_sliver.py` | open-world 본 실험, E6 |
+| `sequences_sliver.py` | split 하나를 NN 입력 시퀀스로 |
+| `screen_sliver.py`, `sliver_stage2.py`, `verify_sliver_sets*.py` (1~4) | 피처 세트 후보 비교·group 5-fold 검증 |
+| `feature_importance_sliver.py`, `short_splits.py`, `models_sliver.py`, `class_curve_sliver.py` | 피처 중요도, 짧은 split 처리, 모델 비교, 사이트 수별 정확도 |
+| `features_sliver_join_skip.py`, `join_leak_check.py` | join 쪽 수집 차이 확인 |
 
 ---
 

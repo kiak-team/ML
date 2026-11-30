@@ -118,7 +118,7 @@ def main(dry):
             p100 = r['TPR'] / (r['det_TPR'] + 100 * r['FPR']) if (r['det_TPR'] + 100 * r['FPR']) > 0 else float('nan')
             exp_id = f'{exp_base}-{point}'
             cm, labs, cs = unmon_confusion(yt, pred)
-            pd.DataFrame(cm, index=labs, columns=labs).to_csv(os.path.join(R.ROOT, 'results', 'confusion', f'{exp_id}.csv'))
+            pd.DataFrame(cm, index=labs, columns=labs).to_csv(R.confusion_csv(exp_id))
             notes = (f'{"DRY RUN fold0-as-test" if dry else "TEST holdout, evaluated once"}; trained on all train rows; '
                      f'decision={"argmax" if point == "argmax" else "rule B, t from train OOF unmon scores for " + point}; '
                      f'TP {ci_str(r["TP"], r["n_mon"])}; FP {ci_str(r["FP"], r["n_unmon"])}; '
