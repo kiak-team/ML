@@ -6,7 +6,7 @@
 ## 요약
 
 - **9절을 뺀 모든 점수는 train 5-fold CV(OOF) 점수다.** test는 11/28에 한 번만 봤다(9절): **stack 98.79%**, inst 19 93.68%. 분할은 11/15 새 분할([TEST_SPLIT.md](TEST_SPLIT.md)), fold는 `inst % 5`다(B파트 `splits/pkl_mon.csv`와 같음을 확인).
-- 10월의 SoftVote 0.9716 등은 옛 분할(inst 18~19 = test) 기준이라 **전부 새 분할로 다시 쟀다.** 새 분할에서는 inst 19가 train fold 4에 들어가 점수가 0.5~1%p 낮다.
+- 10월의 SoftVote 0.9716 등은 옛 분할(inst 18\~19 = test) 기준이라 **전부 새 분할로 다시 쟀다.** 새 분할에서는 inst 19가 train fold 4에 들어가 점수가 0.5\~1%p 낮다.
 - **단일 모델 최고: LightGBM 튜닝 96.56%.** sklearn 모델 중에서는 HGB 95.84%가 가장 높았다.
 - **딥러닝(DF 1D-CNN):** 논문 그대로(방향만) 94.81% → **방향 + 시간 간격 2채널 96.20%**(+1.39%p). 시간을 곱해 넣는 Tik-Tok 방식은 93.28%로 오히려 떨어졌다.
 - **최종 후보: 7개 모델 stacking 98.09% ± 0.59** (LightGBM, ExtraTrees, RandomForest, DF 방향, DF 방향+시간 간격, k-NN, LR).
@@ -187,7 +187,7 @@ python -I -W ignore -X utf8 code/cw_df.py --epochs 60 --input dir+iat --tag iat
 
 **해석**
 - **CV 추정이 test에서 유지된다.** 최종 stack은 CV 98.09% → test 98.79%(+0.7%p)이고, CV 값이 test 95% 구간 안에 있다.
-- 8개 모델 모두 test가 CV보다 0.7~1.5%p 높다. test 모델은 전체 train으로 학습해 사이트당 학습 기록이 CV fold보다 25% 많고, CV에는 inst 19가 많은 fold 4(모든 모델이 2~4%p 낮은 fold)가 섞여 있어서 CV가 조금 보수적이다. open-world test(B 파트 5절)에서 본 것과 같은 방향이다.
+- 8개 모델 모두 test가 CV보다 0.7\~1.5%p 높다. test 모델은 전체 train으로 학습해 사이트당 학습 기록이 CV fold보다 25% 많고, CV에는 inst 19가 많은 fold 4(모든 모델이 2\~4%p 낮은 fold)가 섞여 있어서 CV가 조금 보수적이다. open-world test(B 파트 5절)에서 본 것과 같은 방향이다.
 - **앙상블 효과가 test에서도 크다.** 단일 최고(DF-iat 97.58%)보다 +1.2%p, inst 19에서는 +4.2%p다. 5절의 "다양성" 결론과 맞는다.
 - **inst 19는 여전히 가장 어렵다.** 93.68%로 전체보다 5.1%p 낮고, 단일 모델은 76~89%다. 시간 정보를 쓰는 DF 두 개가 inst 19에서 가장 강하다(89.5%). 느리게 로딩된 방문에서는 순서·시간 패턴이 요약 피처보다 덜 흔들리는 것으로 보인다.
 - 메타 모델은 OOF 확률로 학습하고 test에는 전체 train으로 재학습한 멤버의 확률이 들어갔지만(8절의 우려), test가 CV보다 낮아지지 않아 이 차이는 문제가 되지 않았다.
