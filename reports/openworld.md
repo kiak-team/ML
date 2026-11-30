@@ -121,7 +121,7 @@ test 행의 fold는 −1이다. 축소판(`mon_25`, `unmon_5000` 등)은 같은 
 - `macro_f1`: −1을 포함한 (N+1)개 클래스의 macro F1 (보조).
 - notes에 함께 적는 것: `det_TPR = (TP + wrong_site) / mon 수` (사이트는 틀려도 monitored로는 잡은 비율), wrong_site 개수, FN·FP 개수, fold 간 표준편차.
 - sklearn `accuracy_score`는 쓰지 않는다. unmon이 많으면 사이트를 하나도 못 맞혀도 높게 나온다(테스트 `test_accuracy_score_is_misleading`: accuracy 0.97, TPR 0).
-- confusion matrix는 `results/confusion/<exp_id>.csv`에 저장한다(첫 행·열 = −1).
+- confusion matrix는 `results/confusion/<실험>/<exp_id>.csv`(예: `E7/`, `TEST/`)에 저장한다(첫 행·열 = −1).
 
 **E7부터 결과 CSV 뒤에 추가한 컬럼** (기존 14개 컬럼은 이름·순서·값 그대로. E1~E6 행은 빈 값. 코드 `ow_run.extra_metrics`, 테스트 `TestExtraColumns`)
 
@@ -467,7 +467,7 @@ E1~E6은 RF + 전체 376개 피처로 **시나리오**(binary/multi, 불균형, 
 ² FPR 1% 판정점 = 나머지 4개 fold로 정한 임계값을 적용한 실제 판정(`-fpr1` 행). 실현된 FPR은 0.97~1.04%다. 사이트 식별률 = TP / (TP + wrong_site).
 ³ k-NN(k=5)의 점수는 0, 0.2, …, 1.0 여섯 값뿐이다. 이웃 5개가 모두 같은 사이트인 unmon이 1%를 넘어서 FPR ≤ 1%를 만족하는 임계값이 "아무것도 판정하지 않음"밖에 없다. 버그가 아니고 A팀 1.3절의 관찰과 같다.
 - argmax의 binary FPR이 6~24%로 높은 것은 학습 비율이 mon:unmon = 1.9:1이라 사전확률이 mon 쪽으로 기울어서다. 그래서 FPR 목표 판정점으로 비교한다.
-- accuracy, F1, macro F1, PR-AUC, confusion matrix는 CSV(`E7-*` 56행)와 `results/confusion/E7-*.csv`에 있다. 그림 `figures/ow_e7_models.png`, `figures/ow_e7_roc_pr.png`(binary ROC·PR, multi ROC).
+- accuracy, F1, macro F1, PR-AUC, confusion matrix는 CSV(`E7-*` 56행)와 `results/confusion/E7/`에 있다. 그림 `figures/ow_e7_models.png`, `figures/ow_e7_roc_pr.png`(binary ROC·PR, multi ROC).
 
 ![E7 모델 비교](../figures/ow_e7_models.png)
 ![E7 곡선](../figures/ow_e7_roc_pr.png)

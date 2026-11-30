@@ -12,7 +12,7 @@
 
 출력
   results/openworld_results.csv  고정 컬럼 COLUMNS (C팀과 공유. 바꾸지 말 것)
-  results/confusion/<exp_id>.csv confusion matrix (행 = 실제, 열 = 예측, 첫 행/열 = -1)
+  results/confusion/<실험>/<exp_id>.csv confusion matrix (행 = 실제, 열 = 예측, 첫 행/열 = -1)
   cache/oof/<exp_id>.npz         out-of-fold predict_proba (E2 임계값·E3 sweep에서 재학습 없이 쓴다)
 """
 import argparse, json, os, sys, time
@@ -40,6 +40,13 @@ EXTRA_COLUMNS = ['accuracy', 'f1', 'roc_auc', 'pr_auc', 'det_TPR', 'site_id_rate
 COLUMNS = BASE_COLUMNS + EXTRA_COLUMNS
 RANDOM_STATE = 42
 SPLIT_MODES = ('visit', 'subpage')
+
+
+def confusion_csv(exp_id):
+    """results/confusion/<실험>/<exp_id>.csv. 실험(E1~E10, TEST, DRY)별 하위 폴더 — 한 폴더에 1,300개가 넘으면 GitHub이 목록을 자른다."""
+    d = os.path.join(ROOT, 'results', 'confusion', exp_id.split('-')[0])
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, f'{exp_id}.csv')
 
 
 # ---------------- 데이터 ----------------
@@ -231,8 +238,7 @@ def evaluate(exp_id, d, split_mode, pred, classes, threshold, feature_set, model
     r = ow_metrics(y, pred, labels=classes)
     sd_tpr, sd_fpr = fold_spread(y, pred, f)
     cm, labels, cs = unmon_confusion(y, pred)
-    os.makedirs(os.path.join(ROOT, 'results', 'confusion'), exist_ok=True)
-    pd.DataFrame(cm, index=labels, columns=labels).to_csv(os.path.join(ROOT, 'results', 'confusion', f'{exp_id}.csv'))
+    pd.DataFrame(cm, index=labels, columns=labels).to_csv(confusion_csv(exp_id))
     notes = (f'CV5 OOF train only (mon {r["n_mon"]}, unmon {r["n_unmon"]}); '
              f'decision={decision}; '
              f'TP {r["TP"]}, wrong_site {r["wrong_site"]} ({r["wrong_site_rate"]:.4f}), FN {r["FN"]}, FP {r["FP"]}; '
@@ -432,7 +438,7 @@ def e3(subset, exp='E3', src='E1', fs='all376_skip14', plot=True):
         # 대표 임계값의 confusion matrix (규칙 A·B가 같아지는 0.5)
         cm, labels, cs = unmon_confusion(y, apply_threshold(P, C, 0.5))
         pd.DataFrame(cm, index=labels, columns=labels).to_csv(
-            os.path.join(ROOT, 'results', 'confusion', f'{exp}{tag}-{mode}-t0.50.csv'))
+            confusion_csv(f'{exp}{tag}-{mode}-t0.50'))
         # 현실 비율로 환산한 precision: TP·k... = TPR / (TPR + wrong_site_rate + k·FPR)
         print(f'  mon:unmon 비율별 precision (규칙 A·B 중 FPR 목표를 만족하는 최고 TPR 점, 실험 비율은 '
               f'{(y != UNMON).sum() / (y == UNMON).sum():.1f}:1)')
