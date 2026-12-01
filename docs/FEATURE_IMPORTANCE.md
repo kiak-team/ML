@@ -110,6 +110,11 @@
 
 설정: closed-world 후보 131개, RF 300그루, train(inst 0\~17) 5-fold(`inst % 5`), 점수 = 정확도. 기준 정확도 95.72 ± 0.39%.
 
+> 11/15 분할 변경 **이전(옛 분할)** 기준 결과다(10/16 실행). 지금 `docs/CLOSEDWORLD.md`의 점수(새 분할)와 직접 비교하지 않는다. 같은 결과가 `docs/EXPERIMENTS.md`(후보 131개 기준)에도 있다.
+
+- 결과: `logs/feature_importance_cv_cand.log`, 피처별 표 `logs/feature_importance_cv_cand.csv`
+- 재현: `python -I -W ignore -X utf8 code/feature_importance_cv.py cand > logs/feature_importance_cv_cand.log`
+
 | 순위 | 그룹 | 개수 | 섞었을 때 하락 (%p, 평균 ± sd) |
 |---:|---|---:|---:|
 | 1 | @bseq | 24 | 6.49 ± 0.46 |
