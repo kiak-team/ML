@@ -121,7 +121,10 @@ def main():
             continue
         tag = f'{lo}~{hi}' if hi < 10**8 else f'{lo}+'
         print(f'{tag:>14s} {sel.sum():7d} {np.mean([o[sel].mean() for o in oks]) * 100:7.2f}%')
-    print('\n5-fold 검증값(15.98%)과 비교하면 test가 얼마나 비관/낙관인지 알 수 있다.', flush=True)
+    # 세트마다 검증값이 다르다. 11/15 세트 16.08%, 11/19 세트 15.98% (EXTRA_CREDIT.md 4.13).
+    # 하드코딩이던 때는 v2 실행에서도 11/19 값을 찍어서 로그가 틀렸다(logs/final_test_sliver_v2.log).
+    print(f'\n5-fold 검증값({16.08 if V2 else 15.98:.2f}%)과 비교하면 test가 얼마나 비관/낙관인지 '
+          '알 수 있다.', flush=True)
     print('DONE', flush=True)
 
 
