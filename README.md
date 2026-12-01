@@ -20,6 +20,7 @@ closed-world, open-world, 그리고 가산점 과제인 TrafficSliver 방어 깨
 - **앞 14셀의 수집 흔적을 찾아 제거했습니다.** 이 패턴 하나로 감시 대상 여부가 99.99% 맞았습니다. 사이트 정보가 아니므로 open-world 피처는 모두 앞 14셀을 버리고 계산했습니다(2.2절).
 - **마지막 방문(inst 19)이 짧고 느려서 test 분할을 바꿨습니다.** 마지막 방문을 test로 두면 test가 CV보다 8.6%p 낮았습니다. URL마다 방문 2개를 고르게 뽑자 CV와 test의 차이가 0.7~1.5%p로 줄었습니다(2.2절, 6.1절).
 - **앙상블은 모델 개수보다 다양성이 중요했습니다.** 비슷한 트리 모델 12개(97.50%)보다 성격이 다른 7개(98.09%)가 높았습니다(4.1절).
+- **open-world 모델은 사이트보다 페이지 단위 지문을 배웁니다.** 같은 URL의 다른 방문은 잘 맞히지만, 처음 보는 하위 페이지에서는 TPR이 약 25%p 떨어집니다(6.2절).
 - **TrafficSliver split에서는 시간 피처만 유효했습니다.** 방향·순서 피처는 정보를 잃었고(7.5%), 시간 피처를 새로 설계해 17.0%까지 올렸습니다(4.3절).
 
 ### 목차
@@ -91,10 +92,11 @@ flowchart LR
 #### ① 앞 14셀의 수집 흔적 (open-world 누수)
 
 감시 대상 기록의 99.98%는 처음 14셀의 방향 패턴이 같았고, 감시 대상 아님 기록에서는 10,000개 중 1개뿐이었습니다.
-"7번째 셀이 송신이면 감시 대상"이라는 규칙 하나로 이진 판별 정확도가 99.99%가 됩니다.
+"8번째 셀(인덱스 7, `dir_008`)이 송신이면 감시 대상"이라는 규칙 하나로 이진 판별 정확도가 99.99%가 됩니다.
 사이트 내용이 아니라 수집 과정의 흔적(수업 공지로 확인)이므로, **open-world에서는 모든 기록의 앞 14셀을 버리고 피처를 다시 계산했습니다.**
 버린 뒤에는 이 규칙이 통하지 않습니다(정확도 0.58). closed-world는 mon끼리 비교라 영향이 없습니다(RF·134개 피처 CV 정확도가 버리기 전 95.56%, 버린 뒤 95.67%).
-TrafficSliver의 join 파일에서도 같은 흔적을 찾아 똑같이 처리했습니다.
+TrafficSliver의 join 파일에도 같은 흔적이 있었고, split 중에도 join의 시작 구간을 그대로 받은 일부(mon 3.4%, unmon 4.5%)에 흔적이 남아 있었습니다.
+open-world 재검증(E6)에서는 join과 split 모두 앞 14셀을 버렸습니다(6.3절).
 
 #### ② 마지막 방문(inst 19)의 이상
 
@@ -133,9 +135,11 @@ TrafficSliver의 join 파일에서도 같은 흔적을 찾아 똑같이 처리�
 | `@bseq` | 24 | 앞쪽 버스트 길이 순서 | |
 | `@cumulabs` | 13 | 고정 위치(100, 200, …셀)에서의 누적합 | |
 | `@dir50` | 36 | 15~50번째 셀 방향 | |
+| `@qconst` | 13 | `first10_out`, `bseq_4~6`, `dir_006~014` (원본 데이터의 mon에서는 준상수) | open-world만 |
 
 - closed-world 후보 131개 = `@all -@const @early @bseq @cumulabs @dir50` (기본 55개에서 항상 0인 3개 제외)
 - open-world 후보 134개 = `@all @early @bseq @dir50 @qconst` (앞 14셀을 버리고 계산)
+  - 앞 14셀을 버린 피처에서는 같은 이름이 14셀 뒤를 가리킵니다. `@qconst`는 15\~28번째 셀 구간, `@dir50`은 원본 기준 29\~64번째 셀 방향입니다.
 - TrafficSliver 202개 = `@timing` + split용 시간 피처(시간 구간별 송신·수신 분포 등)
 
 ### 피처 선택 근거
@@ -206,6 +210,12 @@ TrafficSliver의 join 파일에서도 같은 흔적을 찾아 똑같이 처리�
 감시 대상 점수(95개 사이트 확률 중 최댓값)가 임계값 `t` 이상이면 그 사이트로, 아니면 −1로 판정합니다.
 `t`는 train OOF의 unmon 점수에서 목표 FPR(0.1% / 1% / 5%)을 만족하도록 미리 정합니다.
 
+- **클래스 수는 101이 아니라 96입니다.** 조교 공지의 "101 클래스(100 + 1)"는 이 데이터와 맞지 않습니다. 감시 대상 사이트가 95개(`site` 고유값 95, 사이트당 200개)라 95 + 1 = 96클래스이고, 코드는 클래스 수를 하드코딩하지 않고 데이터에서 셉니다.
+- **판정 규칙은 과제에 적힌 규칙과 다릅니다.** 과제의 규칙(전체 확률 최댓값 < t → −1, 규칙 A)은 t를 올릴수록 −1 판정만 늘어서, FPR을 argmax 지점(약 1%) 위로 올릴 수 없습니다. 그래서 FPR 5% 같은 판정점을 만들 수 없어 위의 규칙(규칙 B)을 썼습니다.
+  - t ≥ 0.5에서는 두 규칙이 같습니다.
+  - FPR 0.5\~1% 구간에서는 규칙 A가 1.2\~2.5%p 높고, FPR 0.1% 이하에서는 거의 같습니다. 두 규칙의 곡선은 [reports/openworld.md](reports/openworld.md) E3에 있습니다.
+  - 6.2절의 argmax 행은 규칙 A의 끝점(임계값 없이 96클래스 중 최댓값)입니다.
+
 #### 모델 비교 (134개 피처, 팀 기본 설정, CV, 사이트까지 맞힘)
 
 | 모델 | ROC-AUC | TPR @FPR≤0.1% | TPR @FPR≤1% | 사이트 식별률¹ | 학습 s/fold |
@@ -217,7 +227,10 @@ TrafficSliver의 join 파일에서도 같은 흔적을 찾아 똑같이 처리�
 | SVM (RBF) decision_function | 0.9701 | 0.215 | 0.703 | 0.986 | 17 |
 | 로지스틱 회귀 | 0.9653 | 0.266 | 0.524 | 0.988 | 6 |
 
-¹ 감시 대상으로 판정한 것 중 사이트까지 맞힌 비율 (FPR 1% 판정점)
+¹ 감시 대상 기록 중 감시 대상으로 잡힌 것(사이트를 맞혔든 틀렸든)에서 사이트까지 맞힌 비율 = TP / (TP + 다른 사이트로 판정). FPR 1% 판정점 기준입니다. unmon 오탐은 분모에 들어가지 않습니다.
+
+- HistGB는 LightGBM 대신 썼습니다(open-world 실험 환경에 LightGBM이 설치되어 있지 않음). 기본값(`l2_regularization=0`)은 96클래스에서 발산해(ROC-AUC 0.656) `l2_regularization=1`만 바꿨습니다.
+- k-NN(k=5)은 점수가 0, 0.2, …, 1.0 여섯 값뿐이라 FPR ≤ 1%를 만족하는 임계값이 "아무것도 판정하지 않음"밖에 없어 표에서 뺐습니다(ROC-AUC 0.9656).
 
 이 표의 TPR은 모델 비교용으로 OOF 전체에 임계값 하나를 정해 잰 값입니다.
 맨 위 표와 6.2절의 CV 값(RF 0.894)은 test와 같은 방식, 즉 fold마다 나머지 4 fold로 임계값을 정해 잰 값이라 0.1%p 다릅니다.
@@ -330,11 +343,26 @@ TrafficSliver의 join 파일에서도 같은 흔적을 찾아 똑같이 처리�
 | FPR ≤ 0.1% | 0.385 | **82.1%** [80.3, 83.8] | 0.10% (1) | 99.7% |
 | FPR ≤ 1% | 0.230 | **90.6%** [89.2, 91.9] | 0.80% (8) | 98.8% |
 | FPR ≤ 5% | 0.140 | **94.0%** [92.8, 95.0] | 4.20% (42) | 96.0% |
-| argmax (임계값 없음) | — | 91.5% | 0.60% (6) | 97.9% |
+| argmax (임계값 없음) | — | 91.5% [90.1, 92.7] | 0.60% (6) | 97.9% |
 
 탐지 ROC-AUC 0.9935, PR-AUC 0.9966입니다.
 
+- [ ]는 Wilson 95% 신뢰구간입니다. test 표본에서 오는 불확실성만 반영하고, 모델 학습의 무작위성은 포함하지 않습니다.
+- **test unmon이 1,000개라 FPR 0.1% 판정점은 오탐 1개로 결정됩니다.** 실제 FPR의 신뢰구간이 [0.02%, 0.56%]로 넓으므로 이 판정점의 FPR은 대략적인 값으로 읽어야 합니다.
+
 <p align="center"><img src="figures/ow_test.png" width="900"></p>
+
+그림의 오른쪽 세 패널은 같은 test에서 함께 잰 보조·민감도 결과입니다(FPR ≤ 1% 판정점).
+
+| 구성 | test TPR [95% CI] | CV TPR |
+|---|---|---|
+| multi · 후보 134개 (주 결과) | 90.6% [89.2, 91.9] | 89.4% |
+| multi · 121개 (`@qconst` 제외, 민감도) | 89.1% [87.6, 90.4] | 87.4% |
+| binary · 후보 134개 (감시 대상 여부만, 보조) | 78.4% [76.5, 80.2] | 76.8% |
+| binary · 121개 | 74.9% [72.9, 76.8] | 73.6% |
+
+binary는 사이트를 맞히지 않아도 되는 더 쉬운 기준인데도 multi보다 낮습니다.
+`@qconst`(15~28번째 셀 구간)는 사이트 정보가 많아 주 결과에 유지했고, 빼도 multi는 1.6%p만 낮습니다.
 
 #### 해석
 
@@ -342,7 +370,7 @@ TrafficSliver의 join 파일에서도 같은 흔적을 찾아 똑같이 처리�
 - **현실 비율에서는 precision이 크게 낮아집니다.** 실험 데이터는 감시 대상이 더 많지만(1.9 : 1) 실제로는 그 반대입니다. mon : unmon = 1 : 100으로 환산하면 precision은 FPR 0.1%에서 0.89, 1%에서 0.53입니다. 실전에서는 FPR 0.1% 같은 엄격한 기준이 필요합니다.
 - **누수를 그대로 두면 점수가 부풀려집니다.** 앞 14셀을 버리지 않으면 이진 판별 ROC-AUC가 1.0000이 되고, FPR 0.1%의 TPR이 16~22%p 높게 나옵니다.
 - **처음 보는 하위 페이지로의 일반화는 약합니다.** 위 결과는 같은 URL의 다른 방문을 맞히는 설정입니다. URL 단위로 나눠 처음 보는 하위 페이지를 맞히게 하면 CV TPR@FPR1%가 0.640으로 약 25%p 떨어집니다. 모델이 사이트보다 페이지 단위 지문을 배운다는 뜻입니다.
-- 15~50번째 셀 방향 피처(`@dir50`, `@qconst`)를 모두 빼도 CV TPR은 0.889에서 0.873으로 1.6%p만 낮습니다(7.2절의 `openworld.py` 기준). 결과가 특정 위치의 셀 방향에 기대지 않습니다.
+- 특정 위치의 셀에 기대는 피처(`@dir50`과 `@qconst`, 앞 14셀을 버린 피처에서 원본 15~64번째 셀 구간)를 모두 빼도(85개) CV TPR은 0.889에서 0.873으로 1.6%p만 낮습니다(7.2절의 `openworld.py` 기준). 결과가 특정 위치의 셀 방향에 기대지 않습니다.
 
 ### 6.3 가산점: TrafficSliver
 
@@ -356,11 +384,15 @@ TrafficSliver의 join 파일에서도 같은 흔적을 찾아 똑같이 처리�
 
 <p align="center"><img src="figures/ow_e6_sliver.png" width="820"></p>
 
+그림은 위 표와 다른 실험입니다. open-world 재검증(E6)의 TPR(사이트까지 맞힘)–FPR 곡선이고, 검증 fold 0 하나에서 피처 202개를 세 조건에 똑같이 썼습니다.
+그래서 표의 수치(closed-world 정확도, join은 기존 375개 피처)와 숫자가 다릅니다.
+
 #### 해석
 
 - **정확도가 90.6%(join) → 17.0%(split)로 떨어집니다.** 방어 없을 때의 약 19%만 남으므로 TrafficSliver는 강력한 방어입니다.
 - 그래도 무작위(1.05%)의 16배입니다. split 하나에 남은 시간 정보가 유일한 단서였고, **시간 피처를 설계해 처음 기준(7.5%)의 2배 이상으로 올렸습니다.**
-- **open-world에서는 탐지보다 식별이 훨씬 크게 막힙니다.** FPR 1%의 TPR이 탐지는 64.7% → 32.0%, 사이트 식별은 62.6% → 3.6%로 떨어집니다.
+- **open-world에서는 탐지보다 식별이 훨씬 크게 막힙니다.** FPR 1%의 TPR이 탐지는 64.7% → 32.0%, 사이트 식별은 62.6% → 3.6%로 떨어집니다(`openworld_sliver.py`, join만 앞 14셀을 버린 값).
+  - split 일부(약 4%)에도 앞 14셀 흔적이 남아 있어서, E6에서는 join과 split 모두 앞 14셀을 버리고 다시 쟀습니다. FPR 1%의 사이트 식별 TPR이 62.5% → 3.8%로 결론이 같습니다(위 그림 왼쪽, [reports/openworld.md](reports/openworld.md) E6).
 - split 길이별로 보면 10셀 미만은 거의 못 맞히고(1.8%), 25\~50셀(24.9%)과 1,600셀 이상(23.1%)이 가장 잘 맞으며, 200\~400셀이 가장 어렵습니다(12.7%) (`logs/final_test_sliver_v2.log`).
 
 ### 6.4 한계
@@ -476,13 +508,31 @@ test 예측은 `results/cw_test/`에, 출력은 `logs/cw_test.log`에 있습니�
 
 ### 7.5 open-world 전체 재현
 
+분할 파일(`splits/`)과 피처 CSV는 저장소에 있으므로 E1\~E5, E7\~E10은 바로 돌릴 수 있습니다. 분할 재생성·누수 확인·E6에는 TrafficSliver zip이 필요합니다(`<폴더>`).
+
 ```bash
-python -I -W ignore -X utf8 code/ow_run.py e1      > logs/ow_e1.log     # 베이스라인
+# 분할 파일 재생성 (다시 돌려도 같은 파일), 앞 14셀 누수 확인 (zip을 풀지 않음, 약 20초)
+python -I -W ignore -X utf8 code/ow_splits.py   "<폴더>/mon.zip" "<폴더>/unmon.zip" > logs/ow_splits.log
+python -I -X utf8 code/ow_leak_check.py         "<폴더>/mon.zip" "<폴더>/unmon.zip" > logs/ow_leak_check.log
+
+# 시나리오 실험 (RF, 376개 피처)
+python -I -W ignore -X utf8 code/ow_run.py e1      > logs/ow_e1.log     # 베이스라인 (visit / subpage)
 python -I -W ignore -X utf8 code/ow_run.py e2      > logs/ow_e2.log     # 불균형 처리 비교
-python -I -W ignore -X utf8 code/ow_run.py e3      > logs/ow_e3.log     # 임계값 sweep
-python -I -W ignore -X utf8 code/ow_models.py e7   > logs/ow_e7.log     # 모델 비교
+python -I -W ignore -X utf8 code/ow_run.py e3      > logs/ow_e3.log     # 임계값 sweep (규칙 A·B)
+python -I -W ignore -X utf8 code/ow_run.py e4      > logs/ow_e4.log     # 앞 14셀 버림 vs 그대로
+python -I -W ignore -X utf8 code/ow_run.py e5      > logs/ow_e5.log     # binary
+
+# E6: TrafficSliver open-world (zip → npz → 피처 → RF)
+python -I -X utf8 code/ow_sliver.py build "<폴더>/mon.zip" "<폴더>/unmon.zip"
+python -I -W ignore -X utf8 code/ow_sliver.py feats > logs/ow_e6_feats.log
+python -I -W ignore -X utf8 code/ow_sliver.py run   > logs/ow_e6.log
+
+# 모델·피처·튜닝 (후보 134개)
+python -I -W ignore -X utf8 code/ow_models.py e7   > logs/ow_e7.log     # 모델 비교 (HGB l2=1 포함)
+python -I -W ignore -X utf8 code/ow_models.py e8   > logs/ow_e8.log     # 피처 그룹 (RF, LR)
+python -I -W ignore -X utf8 code/ow_models.py e9   > logs/ow_e9.log     # 피처 선택 (η², 상관 필터)
 python -I -W ignore -X utf8 code/ow_models.py e10  > logs/ow_e10.log    # RF 격자 탐색
-python -I -W ignore -X utf8 code/ow_models.py e7plot                     # 그림
+python -I -W ignore -X utf8 code/ow_models.py e10b > logs/ow_e10b.log   # 불균형 재확인 + subpage 모드 (0.640)
 
 # test 1회 (이미 실행함). --dry는 CV fold 0을 test 대신 써서 파이프라인만 확인합니다
 python -I -W ignore -X utf8 code/ow_test.py --dry > logs/ow_test_dry.log
@@ -511,7 +561,8 @@ python -I -W ignore -X utf8 code/openworld_sliver.py v2       > logs/openworld_s
 | `code/plots.py data stages importance` | 데이터 분포, 피처셋·중요도 그래프 (`data_*.png`, `stages_*.png`, `importance_groups.png`) |
 | `code/cw_plots.py` | closed-world 모델·앙상블·fold·다양성·test (`cw_*.png`) |
 | `code/cw_error.py` | closed-world 오류 분석 (`cw_errors.png`) |
-| `code/ow_models.py e7plot` / `e10plot` | open-world 모델 비교·튜닝 (`ow_e7_*.png`, `ow_e10_*.png`) |
+| `code/ow_run.py e2plot` | open-world 불균형 처리 비교 (`ow_e2_*.png`). E3~E5 그림은 각 실험을 돌릴 때 함께 그려집니다 |
+| `code/ow_models.py e7plot` / `e8plot` / `e9plot` / `e10plot` | open-world 모델 비교·피처 그룹·피처 선택·튜닝 (`ow_e7_*.png` ~ `ow_e10_*.png`) |
 | `code/ow_test.py --plot` | open-world test (`ow_test.png`) |
 
 ---
@@ -595,8 +646,10 @@ ML/
 |---|---|
 | [docs/SCORES.md](docs/SCORES.md) | 점수 정리: CV와 test의 의미, 최종 점수 표 |
 | [docs/DATA.md](docs/DATA.md) | 데이터 구조, 기본 통계, 품질 점검 |
+| [docs/PREPROCESSING.md](docs/PREPROCESSING.md) | 전처리 작업 정리: 데이터 읽기, 점검, 피처 추출 |
 | [docs/FEATURES.md](docs/FEATURES.md) | 기본 피처 55개 설명 |
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | 피처 선택 실험 기록 (단계별 가설·결과·결정) |
+| [docs/FEATURE_IMPORTANCE.md](docs/FEATURE_IMPORTANCE.md) | open-world 피처 그룹 permutation 중요도 (134개, `@qconst` 제외 121개) |
 | [docs/TEST_SPLIT.md](docs/TEST_SPLIT.md) | test 분할을 바꾼 이유 (inst 19) |
 | [docs/CLOSEDWORLD.md](docs/CLOSEDWORLD.md) | closed-world 모델·튜닝·DF·앙상블·오류 분석·test |
 | [reports/openworld.md](reports/openworld.md) | open-world 누수 처리, 실험 E1~E10, test |
