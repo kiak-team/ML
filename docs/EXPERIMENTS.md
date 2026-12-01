@@ -449,7 +449,11 @@ A를 추천하는 이유는 **모델이 정해지지 않은 지금은 어느 모
 
 - **부스팅이 트리 배깅(RF·ET)보다 높다** (LightGBM +0.64%p vs ET). fold 표준편차 0.3~0.5%p보다 크다.
 - **앙상블이 가장 높다.** SoftVote(ET+RF+LGB) 0.9716은 ET 단독 0.9583 대비 **+1.33%p**다. 6단계까지의 최고(RF 기본값 0.9571)보다 **+1.45%p** 높다.
-- **주의**: LightGBM은 수업에서 다룬 모델 목록(LR, NB, SVM, DT, RF, ET, k-NN, MLP)에 없다. 과제에서 모델 범위에 제약이 있는지 **팀 확인이 필요하다**. 제약이 있으면 SoftVote(ET+RF) 또는 HistGB(scikit-learn 내장)로 대체를 검토한다.
+- **확정 (11/28): LightGBM을 써도 된다.** 사용 가능 모델은 구체 모델 8개가 아니라 **범주** 8개다 —
+  Logistic regression / Naïve Bayes / SVM / Decision trees / **Tree ensembles** / k-NN / Clustering /
+  **Neural Networks**. LightGBM과 HistGB는 gradient-boosted **tree ensemble**이고, DF 1D-CNN은
+  **neural network**다. 즉 최종 stacking 멤버 7개가 모두 범위 안이다(stacking의 메타 모델도 LR).
+  이전에 이 줄에 적혀 있던 "LR, NB, SVM, DT, RF, ET, k-NN, MLP"는 범주를 구체 모델로 좁혀 읽은 것이었다.
 
 ### 결과 ②: 군집 거리 피처 (KMeans)
 
@@ -492,10 +496,11 @@ ET 단독(0.9583)과 **같은 수준**이다. 누수를 제거하면 효과가 �
 
 ## 아직 하지 않은 것 / 결정 필요
 
-- [x] **test 분할** → **(b) URL마다 방문 2개로 변경 (11/15, 팀 확인 필요)**. 옛 분할은 CV − test가 −8.6%p, 새 분할은 +1.0%p. 새 분할에서 후보 131개 RF CV는 95.19% ± 1.46 ([TEST_SPLIT.md](TEST_SPLIT.md))
+- [x] **test 분할** → **(b) URL마다 방문 2개로 변경 (11/15). 팀이 확인했고 세 과제의 최종 test가 이 분할로 나왔다**. 옛 분할은 CV − test가 −8.6%p, 새 분할은 +1.0%p. 새 분할에서 후보 131개 RF CV는 95.19% ± 1.46 ([TEST_SPLIT.md](TEST_SPLIT.md))
 - [x] 6단계: 피처셋 × 모델 후보군 비교 (기본 하이퍼파라미터) → 위 6단계. **제안: 후보를 118개 → 131개(`@cumulabs` 추가)로 바꾸자**
 - [x] **후보 피처셋을 131개로 바꿀지 (팀 결정)** → **바꾼다 (10/16)**. closed-world 후보는 `@all -@const @early @bseq @cumulabs @dir50` = 131개. **개수가 4b단계 이전 131개와 우연히 같을 뿐 구성이 다르다**(6단계 ⚠ 절)
-- [ ] **LightGBM을 써도 되는지 (팀 확인)**: 고도화 실험에서 가장 높았지만(단독 0.9647, 앙상블 0.9716) 수업에서 다룬 모델 목록에 없다. 과제의 모델 범위 제약을 확인해야 한다. 제약이 있으면 SoftVote(ET+RF) 또는 HistGB로 대체
+- [x] **LightGBM을 써도 되는지** → **된다 (11/28 확정)**. 사용 가능 목록은 범주 단위이고 LightGBM·HistGB는
+  Tree ensembles, DF 1D-CNN은 Neural Networks에 해당한다. 대체안(SoftVote(ET+RF), HistGB)은 필요 없어졌다
 - [ ] 노트북 셀 9(PyTorch 신경망)·셀 8 MLP 재실험 — 셀 8·10만 고쳤으므로 신경망 수치는 검증되지 않았다 (고도화 실험 절)
 - [ ] 7단계 (모델 선정 담당): 후보 피처셋으로 모델 하이퍼파라미터 튜닝 (train 내부 CV) → 모델 선택. 그리드 제안은 6단계 "제안" 절에 있다. 4b단계 결정에 따라 **모델별로 피처셋을 다르게 둘 수 있다**(트리는 181개가 +0.10%p, 나머지는 131개가 정점)
 - [x] **open-world**: `@qconst` 문제 해결. 흔적은 앞 14셀에 있으므로 open-world 피처는 앞 14셀을 버리고 다시 계산한다. 그러면 `@qconst` 이름의 피처는 15번째 셀 이후를 가리켜 흔적이 아니다. open-world 후보는 `@all @early @bseq @dir50 @qconst`(134개) → [OPENWORLD.md](OPENWORLD.md)
