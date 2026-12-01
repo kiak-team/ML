@@ -144,7 +144,6 @@ def compare():
     plt.savefig('figures/fi_ow_group_compare.png', dpi=200)
     print('saved figures/fi_ow_group_compare.png')
 
-
 if __name__ == '__main__':
     main()
 
