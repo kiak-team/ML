@@ -7,7 +7,7 @@
 | 항목 | 내용 |
 |---|---|
 | 피처 | leak 제거(skip14) 피처 중 A팀 후보 134개 (`ow_models.load`, `@all @early @bseq @dir50 @qconst`) |
-| 모델 | RF 200그루 (`ow_run.rf`, B 파트 E7~E10과 동일) |
+| 모델 | RF 200그루 (`ow_run.rf`, B 파트 E7\~E10과 동일) |
 | 라벨 | multi 96클래스 (monitored 95 + unmon -1) |
 | 점수 | TPR@FPR≤1% (규칙 B, `ow_models.best_at`) |
 | 분할 | 새 분할(11/15) 기준 `splits/`의 visit 5-fold, train만 사용. **test(fold -1)는 사용하지 않음** |
@@ -87,7 +87,7 @@
    섞으면 −35.4%p지만, 빼고 재학습하면 −2.2%p(이 분석, 134→121개) / −2.6%p(E8, 147개 기준)에 그친다. 학습된 모델은 @qconst를 믿고 판단하도록 만들어져 있어 값이 망가지면 크게 틀리지만, 처음부터 없이 학습하면 burst 등이 그 역할을 대부분 대신한다.
 
 4. **@dir50은 피처 수에 비해 영향이 아주 작다.**
-   36개로 가장 큰 그룹인데 다 섞어도 1~3%p이고, E8(147개 기준)에서 빼고 재학습해도 같은 수준(−0.7%p)이었다. 같은 앞부분 정보를 @early·@bseq가 더 압축된 형태로 담고 있기 때문으로 보인다(추정).
+   36개로 가장 큰 그룹인데 다 섞어도 1\~3%p이고, E8(147개 기준)에서 빼고 재학습해도 같은 수준(−0.7%p)이었다. 같은 앞부분 정보를 @early·@bseq가 더 압축된 형태로 담고 있기 때문으로 보인다(추정).
 
 5. **fold 4는 두 설정 모두 기준 점수가 가장 낮다** (0.856 / 0.818). fold 4 = inst 4·9·14·19라 마지막 방문(inst 19)이 들어 있다. closed-world에서도 마지막 방문(inst 19)이 가장 낮았다는 C 파트 보고와 같은 방향이다. 다만 이 fold의 낙폭이 inst 19 때문인지는 이 분석에서 확인하지 않았다(추정).
 
@@ -108,7 +108,12 @@
 
 ## 2. Closed-world — 그룹 permutation 중요도
 
-설정: closed-world 후보 131개, RF 300그루, train(inst 0~17) 5-fold(`inst % 5`), 점수 = 정확도. 기준 정확도 95.72 ± 0.39%.
+설정: closed-world 후보 131개, RF 300그루, train(inst 0\~17) 5-fold(`inst % 5`), 점수 = 정확도. 기준 정확도 95.72 ± 0.39%.
+
+> 11/15 분할 변경 **이전(옛 분할)** 기준 결과다(10/16 실행). 지금 `docs/CLOSEDWORLD.md`의 점수(새 분할)와 직접 비교하지 않는다. 같은 결과가 `docs/EXPERIMENTS.md`(후보 131개 기준)에도 있다.
+
+- 결과: `logs/feature_importance_cv_cand.log`, 피처별 표 `logs/feature_importance_cv_cand.csv`
+- 재현: `python -I -W ignore -X utf8 code/feature_importance_cv.py cand > logs/feature_importance_cv_cand.log`
 
 | 순위 | 그룹 | 개수 | 섞었을 때 하락 (%p, 평균 ± sd) |
 |---:|---|---:|---:|

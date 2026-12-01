@@ -653,7 +653,7 @@ ML/
 | [docs/PREPROCESSING.md](docs/PREPROCESSING.md) | 전처리 작업 정리: 데이터 읽기, 점검, 피처 추출 |
 | [docs/FEATURES.md](docs/FEATURES.md) | 기본 피처 55개 설명 |
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | 피처 선택 실험 기록 (단계별 가설·결과·결정) |
-| [docs/FEATURE_IMPORTANCE.md](docs/FEATURE_IMPORTANCE.md) | open-world 피처 그룹 permutation 중요도 (134개, `@qconst` 제외 121개) |
+| [docs/FEATURE_IMPORTANCE.md](docs/FEATURE_IMPORTANCE.md) | 피처 그룹 permutation 중요도: open-world(134개, `@qconst` 제외 121개), closed-world(131개, 옛 분할), 두 시나리오 비교 |
 | [docs/TEST_SPLIT.md](docs/TEST_SPLIT.md) | test 분할을 바꾼 이유 (inst 19) |
 | [docs/CLOSEDWORLD.md](docs/CLOSEDWORLD.md) | closed-world 모델·튜닝·DF·앙상블·오류 분석·test |
 | [reports/openworld.md](reports/openworld.md) | open-world 누수 처리, 실험 E1~E10, test |
