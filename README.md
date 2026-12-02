@@ -23,18 +23,6 @@ closed-world, open-world, 그리고 가산점 과제인 TrafficSliver 방어 깨
 - **open-world 모델은 사이트보다 페이지 단위 지문을 배웁니다.** 같은 URL의 다른 방문은 잘 맞히지만, 처음 보는 하위 페이지에서는 TPR이 약 25%p 떨어집니다(6.2절).
 - **TrafficSliver split에서는 시간 피처만 유효했습니다.** 방향·순서 피처는 정보를 잃었고(7.5%), 시간 피처를 새로 설계해 17.0%까지 올렸습니다(4.3절).
 
-### 목차
-
-1. [문제 정의 및 프로젝트 개요](#1-문제-정의-및-프로젝트-개요)
-2. [데이터](#2-데이터)
-3. [피처](#3-피처)
-4. [모델 및 하이퍼파라미터 선택 근거](#4-모델-및-하이퍼파라미터-선택-근거)
-5. [실험 설정과 실험 환경](#5-실험-설정과-실험-환경)
-6. [실험 결과 및 해석](#6-실험-결과-및-해석)
-7. [코드 실행 방법](#7-코드-실행-방법)
-8. [폴더 구조](#8-폴더-구조)
-9. [상세 문서](#9-상세-문서)
-
 ---
 
 ## 1. 문제 정의 및 프로젝트 개요
@@ -232,9 +220,6 @@ open-world 재검증(E6)에서는 join과 split 모두 앞 14셀을 버렸습니
 - HistGB는 LightGBM 대신 썼습니다(open-world 실험 환경에 LightGBM이 설치되어 있지 않음). 기본값(`l2_regularization=0`)은 96클래스에서 발산해(ROC-AUC 0.656) `l2_regularization=1`만 바꿨습니다.
 - k-NN(k=5)은 점수가 0, 0.2, …, 1.0 여섯 값뿐이라 FPR ≤ 1%를 만족하는 임계값이 "아무것도 판정하지 않음"밖에 없어 표에서 뺐습니다(ROC-AUC 0.9656).
 
-이 표의 TPR은 모델 비교용으로 OOF 전체에 임계값 하나를 정해 잰 값입니다.
-맨 위 표와 6.2절의 CV 값(RF 0.894)은 test와 같은 방식, 즉 fold마다 나머지 4 fold로 임계값을 정해 잰 값이라 0.1%p 다릅니다.
-
 <p align="center"><img src="figures/ow_e7_models.png" width="760"></p>
 
 - **RF를 선택했습니다.** HistGB와의 TPR 차이(fold 평균 +0.65%p)가 fold 표준편차(1.2~1.8%p)보다 작아 같은 수준이고, RF는 사이트를 잘못 맞히는 비율이 1.1%로 HistGB(2.8%)의 약 2.6분의 1이고 17배 빠릅니다.
@@ -294,17 +279,6 @@ open-world 재검증(E6)에서는 join과 split 모두 앞 14셀을 버렸습니
 
 본 과제(pkl)는 RAM 16GB에서 모두 돌아갑니다. TrafficSliver는 RF 학습에 10GB 가까이 쓰므로 32GB를 권장합니다.
 
-### 5.4 대략적인 실행 시간
-
-| 작업 | 시간 |
-|---|---|
-| 기본 피처 추출 (`features.py`) | 약 2~3분 |
-| closed-world RF 5-fold CV (`experiment.py`) | 약 30초 |
-| open-world RF 5-fold CV (`openworld.py`) | 약 1분 |
-| open-world test 1회 (`ow_test.py`, M3) | 약 2분 |
-| TrafficSliver zip → npz / 피처 추출 | 각 3~4분 / 각 약 6분 |
-| TrafficSliver 최종 test (`final_test_sliver.py`, 시드 3개, 32GB PC) | 약 5분 |
-
 ---
 
 ## 6. 실험 결과 및 해석
@@ -347,7 +321,7 @@ open-world 재검증(E6)에서는 join과 split 모두 앞 14셀을 버렸습니
 
 탐지 ROC-AUC 0.9935, PR-AUC 0.9966입니다.
 
-- [ ]는 Wilson 95% 신뢰구간입니다. test 표본에서 오는 불확실성만 반영하고, 모델 학습의 무작위성은 포함하지 않습니다.
+- 신뢰구간은 test 표본에서 오는 불확실성만 반영하고, 모델 학습의 무작위성은 포함하지 않습니다.
 - **test unmon이 1,000개라 FPR 0.1% 판정점은 오탐 1개로 결정됩니다.** 실제 FPR의 신뢰구간이 [0.02%, 0.56%]로 넓으므로 이 판정점의 FPR은 대략적인 값으로 읽어야 합니다.
 
 <p align="center"><img src="figures/ow_test.png" width="900"></p>
@@ -449,125 +423,12 @@ python -I -W ignore -X utf8 code/openworld.py @all @early @bseq @dir50 @qconst -
 | `experiment.py -m rf` | RF 200 트리, max_features `sqrt`, 시드 0 | 4.1절: RF 300 트리, max_features 0.1 | 95.19% vs 95.25% |
 | `openworld.py --mode multi` | RF 시드 0, OOF 전체에 임계값 하나 | 맨 위 표·6.2절: RF 시드 42, fold별 임계값 | 0.8895 vs 0.894 |
 
-본문 표의 값을 그대로 재현하려면 7.4절의 `cw_tuning.py base -m rf`(RF 95.25%)와 7.5절의 `ow_models.py e7`을 씁니다. 후자는 `results/openworld_results.csv`의 `E7-multi-rf-fpr1` 행에 TPR 0.8938을 남깁니다.
+본문 표의 값을 그대로 재현하려면 [docs/REPRODUCE.md](docs/REPRODUCE.md) 2절의 `cw_tuning.py base -m rf`(RF 95.25%)와 3절의 `ow_models.py e7`을 씁니다. 후자는 `results/openworld_results.csv`의 `E7-multi-rf-fpr1` 행에 TPR 0.8938을 남깁니다.
 
 `experiment.py`의 다른 모델은 `-m et | svm | knn | lr`, k-NN·SVM 그룹 가중치는 `--gw`, 피처 그룹 목록은 `--list`로 봅니다.
 
-### 7.3 원본 데이터 준비 (피처를 처음부터 만들 때)
-
-pkl과 TrafficSliver zip은 용량 때문에 저장소에 없습니다. 임의의 폴더(아래 `<pkl 폴더>`)에 두고 경로만 넘깁니다.
-
-```
-<pkl 폴더>/
-├── mon_standard.pkl
-└── unmon_standard10.pkl
-```
-
-```bash
-python -I code/check_data.py <pkl 폴더>                                    # 데이터 품질 점검 (결과 예: logs/check_data.log)
-python -I -X utf8 code/features.py        <pkl 폴더> features              # 기본 55개
-python -I -X utf8 code/features_extra.py  <pkl 폴더> features              # 추가 150개
-python -I -X utf8 code/features_extra2.py <pkl 폴더> features              # 추가 171개
-python -I -X utf8 code/features_ow.py     <pkl 폴더> features 14           # open-world용 (앞 14셀 버림) → features/ow_skip14_*.csv
-python -I -X utf8 code/sequences.py       <pkl 폴더> --length 5000 --time  # DF 입력 → sequences/seq_L5000_skip0.npz
-```
-
-### 7.4 closed-world 전체 재현
-
-```bash
-# ① 모델별 기본 설정 CV, ② random search, ③ 결과 표
-python -I -W ignore -X utf8 code/cw_tuning.py base -m lr knn svm rf et lgbm hgb
-python -I -W ignore -X utf8 code/cw_tuning.py tune -m lgbm -n 6
-python -I -W ignore -X utf8 code/cw_tuning.py tune -m knn -n 10
-python -I -W ignore -X utf8 code/cw_tuning.py summary
-
-# ④ DF 1D-CNN (Colab GPU 권장). 5-fold OOF 저장
-python -I -W ignore -X utf8 code/cw_df.py --epochs 60 --tag base
-python -I -W ignore -X utf8 code/cw_df.py --epochs 60 --input dir+iat --tag iat
-
-# ⑤ 앙상블 비교 (OOF 확률만 쓰므로 재학습 없음), 오류 분석, 그래프
-python -I -W ignore -X utf8 code/cw_tuning.py ensemble --members lgbm_tuned et_base rf_base df_base df_iat knn_tuned lr_base
-python -I -W ignore -X utf8 code/cw_error.py --members lgbm_tuned et_base rf_base df_base df_iat knn_tuned lr_base
-python -I -W ignore -X utf8 code/cw_plots.py
-```
-
-- 결과는 `results/closedworld_results.csv`, `results/cw_best_params.json`, `results/cw_ensemble.json`에 쌓입니다.
-- OOF 예측(`results/cw_oof/*.npz`)은 모델당 수 MB라 저장소에 넣지 않았습니다. ①~④를 돌리면 다시 생깁니다.
-- DF는 로컬 CPU에서 epoch당 약 8분이라 Colab 사용을 권장합니다. 순서는 `code/cw_df.py` 첫 부분에 있습니다.
-
-#### test (1회, 이미 실행함)
-
-```bash
-# DF 멤버를 전체 train으로 다시 학습 (Colab)
-python -I -W ignore -X utf8 code/cw_df.py --final --epochs 60 --tag base
-python -I -W ignore -X utf8 code/cw_df.py --final --epochs 60 --input dir+iat --tag iat
-# 최종 stack + 비교용 단일 모델
-python -I -W ignore -X utf8 code/cw_tuning.py test \
-  --final stack:lgbm_tuned+et_base+rf_base+df_base+df_iat+knn_tuned+lr_base \
-  --compare lgbm_tuned et_base rf_base df_base df_iat knn_tuned lr_base
-```
-
-`results/cw_test_LOCK`이 있으면 test가 다시 돌지 않습니다(test를 두 번 보지 않기 위한 장치). 재현 목적으로 다시 돌릴 때만 `--force`를 붙입니다.
-test 예측은 `results/cw_test/`에, 출력은 `logs/cw_test.log`에 있습니다.
-
-### 7.5 open-world 전체 재현
-
-분할 파일(`splits/`)과 피처 CSV는 저장소에 있으므로 E1\~E5, E7\~E10은 바로 돌릴 수 있습니다. 분할 재생성·누수 확인·E6에는 TrafficSliver zip이 필요합니다(`<폴더>`).
-
-```bash
-# 분할 파일 재생성 (다시 돌려도 같은 파일), 앞 14셀 누수 확인 (zip을 풀지 않음, 약 20초)
-python -I -W ignore -X utf8 code/ow_splits.py   "<폴더>/mon.zip" "<폴더>/unmon.zip" > logs/ow_splits.log
-python -I -X utf8 code/ow_leak_check.py         "<폴더>/mon.zip" "<폴더>/unmon.zip" > logs/ow_leak_check.log
-
-# 시나리오 실험 (RF, 376개 피처)
-python -I -W ignore -X utf8 code/ow_run.py e1      > logs/ow_e1.log     # 베이스라인 (visit / subpage)
-python -I -W ignore -X utf8 code/ow_run.py e2      > logs/ow_e2.log     # 불균형 처리 비교
-python -I -W ignore -X utf8 code/ow_run.py e3      > logs/ow_e3.log     # 임계값 sweep (규칙 A·B)
-python -I -W ignore -X utf8 code/ow_run.py e4      > logs/ow_e4.log     # 앞 14셀 버림 vs 그대로
-python -I -W ignore -X utf8 code/ow_run.py e5      > logs/ow_e5.log     # binary
-
-# E6: TrafficSliver open-world (zip → npz → 피처 → RF)
-python -I -X utf8 code/ow_sliver.py build "<폴더>/mon.zip" "<폴더>/unmon.zip"
-python -I -W ignore -X utf8 code/ow_sliver.py feats > logs/ow_e6_feats.log
-python -I -W ignore -X utf8 code/ow_sliver.py run   > logs/ow_e6.log
-
-# 모델·피처·튜닝 (후보 134개)
-python -I -W ignore -X utf8 code/ow_models.py e7   > logs/ow_e7.log     # 모델 비교 (HGB l2=1 포함)
-python -I -W ignore -X utf8 code/ow_models.py e8   > logs/ow_e8.log     # 피처 그룹 (RF, LR)
-python -I -W ignore -X utf8 code/ow_models.py e9   > logs/ow_e9.log     # 피처 선택 (η², 상관 필터)
-python -I -W ignore -X utf8 code/ow_models.py e10  > logs/ow_e10.log    # RF 격자 탐색
-python -I -W ignore -X utf8 code/ow_models.py e10b > logs/ow_e10b.log   # 불균형 재확인 + subpage 모드 (0.640)
-
-# test 1회 (이미 실행함). --dry는 CV fold 0을 test 대신 써서 파이프라인만 확인합니다
-python -I -W ignore -X utf8 code/ow_test.py --dry > logs/ow_test_dry.log
-python -I -W ignore -X utf8 code/ow_test.py --plot                       # 저장된 test 결과로 그림만 (test 재계산 없음)
-```
-
-`ow_test.py`는 `results/openworld_results.csv`에 `TEST-` 행이 이미 있으면 실행을 거부합니다. 각 실험의 설정과 실행 시간은 [reports/openworld.md](reports/openworld.md)에 있습니다.
-
-### 7.6 가산점: TrafficSliver
-
-TrafficSliver zip은 저장소 밖(예: `~/Downloads`)에 둡니다. 피처 CSV는 각 약 220MB라 저장소에 넣지 않았습니다. RAM 32GB를 권장합니다.
-
-```bash
-python -I -X utf8 code/load_data.py <폴더>/mon.zip   <폴더>/sliver_mon.npz            # zip → npz (각 3~4분)
-python -I -X utf8 code/load_data.py <폴더>/unmon.zip <폴더>/sliver_unmon.npz
-python -I -W ignore -X utf8 code/features_sliver.py <폴더>/sliver_mon.npz   features/sliver_mon_v2.csv
-python -I -W ignore -X utf8 code/features_sliver.py <폴더>/sliver_unmon.npz features/sliver_unmon_v2.csv
-python -I -W ignore -X utf8 code/final_test_sliver.py v2      > logs/final_test_sliver_v2.log   # closed-world 최종 test
-python -I -W ignore -X utf8 code/openworld_sliver.py v2       > logs/openworld_sliver_v2.log    # open-world
-```
-
-### 7.7 그래프 다시 그리기
-
-| 명령 | 그림 |
-|---|---|
-| `code/plots.py data stages importance` | 데이터 분포, 피처셋·중요도 그래프 (`data_*.png`, `stages_*.png`, `importance_groups.png`) |
-| `code/cw_plots.py` | closed-world 모델·앙상블·fold·다양성·test (`cw_*.png`) |
-| `code/cw_error.py` | closed-world 오류 분석 (`cw_errors.png`) |
-| `code/ow_run.py e2plot` | open-world 불균형 처리 비교 (`ow_e2_*.png`). E3~E5 그림은 각 실험을 돌릴 때 함께 그려집니다 |
-| `code/ow_models.py e7plot` / `e8plot` / `e9plot` / `e10plot` | open-world 모델 비교·피처 그룹·피처 선택·튜닝 (`ow_e7_*.png` ~ `ow_e10_*.png`) |
-| `code/ow_test.py --plot` | open-world test (`ow_test.png`) |
+원본 pkl·TrafficSliver zip이 필요한 **전체 재현 절차는 [docs/REPRODUCE.md](docs/REPRODUCE.md)에 있습니다**
+(원본 데이터 준비, closed-world·open-world 전체 재현, 가산점, 그래프 다시 그리기).
 
 ---
 
@@ -583,71 +444,36 @@ ML/
 ├── figures/       그래프
 ├── logs/          모든 실험의 실행 로그 (숫자의 원본)
 ├── reports/       open-world 실험 리포트
-├── docs/          데이터·피처·실험·closed-world·가산점 상세 문서
+├── docs/          데이터·피처·실험·closed-world·가산점 상세 문서, 재현 절차
 ├── tests/         단위 테스트
 └── requirements.txt
 ```
 
-`code/` 안의 파일은 서로 import하므로 한 폴더에 둡니다. 역할별로 나누면 아래와 같습니다. **굵게** 표시한 것이 최종 결과를 내는 코드이고, 나머지는 그 결정에 이르기까지의 점검·비교 실험입니다(근거 로그는 `logs/`에 같은 이름으로 있습니다).
+`code/` 안의 파일은 서로 import하므로 한 폴더에 둡니다. 아래는 **최종 결과를 내는 코드**입니다.
+나머지(점검·비교 실험 스크립트)는 9절의 상세 문서에 실험별로 나오고, 근거 로그는 `logs/`에 같은 이름으로 있습니다.
 
-**공통 (데이터·피처·실험 도구)**
-
-| 파일 | 역할 |
-|---|---|
-| **`load_data.py`** | 공용 데이터 로더. pkl·zip 읽기, 방향·시각 변환, test 분할 규칙(`mon_is_test`) |
-| **`features.py`**, **`features_extra.py`**, **`features_extra2.py`** | 피처 추출: 기본 55개, 추가 150개, 추가 171개 |
-| **`features_ow.py`** | open-world용 피처 (앞 K셀을 버리고 다시 계산) |
-| **`experiment.py`** | 피처 그룹 선택 + 모델 CV 실험 도구, 공통 전처리(`build`) |
-| **`sequences.py`** | DF 입력용 고정 길이 방향·시각 시퀀스 |
-| `plots.py` | 데이터 분포·피처 단계·중요도 그래프 |
-| `look_at_data.ipynb` | pkl 데이터 구조를 처음 보는 사람용 노트북 |
-| `check_data.py`, `explore.py` | 데이터 품질 점검, 기본 통계 |
-| `check_features.py`, `feature_importance.py`, `feature_importance_cv.py` | 피처 점검·중요도 (train 안에서만 다시 계산한 버전 포함) |
-| `run_stages.py`, `run_model_stages.py`, `run_scaling_stages.py` | 피처 단계별·모델별·전처리별 비교 배치 |
-| `check_test_split.py` | test 분할 방식 비교 (inst 19 문제) |
-| `eval_nearest_centroid.py` | nearest-centroid 재평가 (η² 피처 선택 누수 수정) |
-
-**closed-world**
-
-| 파일 | 역할 |
-|---|---|
-| **`cw_tuning.py`** | 모델 튜닝·비교·stacking 앙상블·test 1회 |
-| **`cw_df.py`** | DF 1D-CNN (PyTorch) |
-| `cw_error.py`, `cw_plots.py` | 오류 분석, 그래프 |
-| `closed_world_experiments.ipynb`, `rerun_cw_experiments.py` | 초기 실험 노트북과 그 수정 재실험 |
-
-**open-world**
-
-| 파일 | 역할 |
-|---|---|
-| **`ow_run.py`**, **`ow_models.py`** | 실험 E1~E10 |
-| **`ow_metrics.py`** | 지표(TPR, FPR, precision, 임계값) — `tests/`에 단위 테스트 |
-| **`ow_splits.py`** | `splits/*.csv` 생성 |
-| **`ow_test.py`** | test 1회 |
-| `openworld.py` | open-world CV 도구 |
-| `run_ow_stages.py`, `run_ow_model_stages.py` | 피처 단계·모델 비교 배치 |
-| `ow_leak_check.py`, `check_openworld_gap.py` | 앞 14셀 누수 검증, 점수 출처 분해 |
-| `feature_importance_ow.py` | 피처 그룹 permutation 중요도 |
-
-**가산점: TrafficSliver**
-
-| 파일 | 역할 |
-|---|---|
-| **`features_sliver.py`**, `features_sliver2.py`, `features_sliver3.py` | npz → 피처 CSV (기본 + 시간 피처 1·2·3차) |
-| **`features_time.py`**, `features_time2.py`, `features_time3.py` | 시간 피처 정의 |
-| **`final_test_sliver.py`** | closed-world test 1회 |
-| **`openworld_sliver.py`**, `ow_sliver.py` | open-world 본 실험, E6 |
-| `sequences_sliver.py` | split 하나를 NN 입력 시퀀스로 |
-| `screen_sliver.py`, `sliver_stage2.py`, `verify_sliver_sets*.py` (1~4) | 피처 세트 후보 비교·group 5-fold 검증 |
-| `feature_importance_sliver.py`, `short_splits.py`, `models_sliver.py`, `class_curve_sliver.py` | 피처 중요도, 짧은 split 처리, 모델 비교, 사이트 수별 정확도 |
-| `features_sliver_join_skip.py`, `join_leak_check.py` | join 쪽 수집 차이 확인 |
-
+| 구분 | 파일 | 역할 |
+|---|---|---|
+| 공통 | `load_data.py` | 데이터 로더: pkl·zip 읽기, 방향·시각 변환, test 분할 규칙(`mon_is_test`) |
+| 공통 | `features.py`, `features_extra.py`, `features_extra2.py` | 피처 추출 (기본 55개, 추가 150개, 추가 171개) |
+| 공통 | `features_ow.py` | open-world용 피처 (앞 K셀을 버리고 다시 계산) |
+| 공통 | `experiment.py` | 피처 그룹 선택 + 모델 CV 실험 도구, 공통 전처리(`build`) |
+| 공통 | `sequences.py` | DF 입력용 고정 길이 방향·시각 시퀀스 |
+| closed-world | `cw_tuning.py` | 모델 튜닝·비교·stacking 앙상블·test 1회 |
+| closed-world | `cw_df.py` | DF 1D-CNN (PyTorch) |
+| open-world | `ow_run.py`, `ow_models.py` | 실험 E1~E10 |
+| open-world | `ow_metrics.py` | 지표(TPR, FPR, precision, 임계값) — `tests/`에 단위 테스트 |
+| open-world | `ow_splits.py`, `ow_test.py` | `splits/*.csv` 생성, test 1회 |
+| 가산점 | `features_sliver.py`, `features_time.py` | split 피처 추출, 시간 피처 정의 |
+| 가산점 | `final_test_sliver.py` | closed-world test 1회 |
+| 가산점 | `openworld_sliver.py`, `ow_sliver.py` | open-world 본 실험, E6 |
 ---
 
 ## 9. 상세 문서
 
 | 문서 | 내용 |
 |---|---|
+| [docs/REPRODUCE.md](docs/REPRODUCE.md) | 전체 재현 절차 (원본 데이터 준비, 과제별 재현, 그래프) |
 | [docs/SCORES.md](docs/SCORES.md) | 점수 정리: CV와 test의 의미, 최종 점수 표 |
 | [docs/DATA.md](docs/DATA.md) | 데이터 구조, 기본 통계, 품질 점검 |
 | [docs/PREPROCESSING.md](docs/PREPROCESSING.md) | 전처리 작업 정리: 데이터 읽기, 점검, 피처 추출 |
@@ -661,3 +487,16 @@ ML/
 | [docs/EXTRA_CREDIT.md](docs/EXTRA_CREDIT.md) | 가산점 TrafficSliver 전처리·피처·결과 |
 | [docs/EXTRA_JOIN.md](docs/EXTRA_JOIN.md) | 가산점 zip의 `_join.cell` 파일을 어떻게 쓸지 (데이터 구성 정리) |
 | [docs/WORK_SUMMARY.md](docs/WORK_SUMMARY.md) | 전처리 담당 작업 전체 정리 |
+
+---
+
+## 10. 역할
+
+| 이름 | 역할 |
+|---|---|
+| 이예주 | 데이터 전처리·피처 추출 및 closed-world test·보고서(README) 취합 |
+| 김민주 | 가산점 TrafficSliver 시나리오 실험 및 피처 검증·데이터 누수 처리 |
+| 강리현 | open-world 시나리오 실험(E1~E10)·test 및 데이터 불균형 처리 |
+| 이지원 | closed-world 모델링 — 튜닝·DF 1D-CNN·앙상블·오류 분석 |
+| 최민서 | open-world 피처 그룹 permutation 중요도 분석 |
+| 유정민 | open-world 리포트 작성 및 시각 클러스터 피처 검증 |
