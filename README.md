@@ -263,7 +263,8 @@ open-world 재검증(E6)에서는 join과 split 모두 앞 14셀을 버렸습니
 
 | 용도 | 환경 | 비고 |
 |---|---|---|
-| 전처리·피처 추출, closed-world 트리 모델, 재현 확인 | Windows 11, Intel Core i5-1235U (10코어 12스레드), RAM 16GB, GPU 없음 | sklearn `n_jobs=-1`로 전체 코어 사용 |
+| 전처리·피처 추출, closed-world 테스트, 재현 확인 | Windows 11, Intel Core i5-1235U (10코어 12스레드), RAM 16GB, GPU 없음 | sklearn `n_jobs=-1`로 전체 코어 사용 |
+| closed-world 튜닝·stacking 앙상블·오류 분석 | Windows, Intel Core i7-1195G7 (4코어 8스레드), RAM 16GB, GPU 없음 | `cw_tuning.py`, `cw_error.py`. DF 확률은 Colab에서 만든 OOF 파일을 받아 stacking에 사용 |
 | open-world 실험 (E1~E10, test) | macOS, Apple M3 (8코어: 성능 4 + 효율 4), RAM 16GB, CPU만 사용 | 모델 비교 전체 약 25분, 격자 탐색 약 45분 |
 | TrafficSliver 피처·RF | Windows PC, RAM 32GB, CPU | RF 200 트리가 약 9.1GB 사용 (95클래스 × 깊은 트리) |
 | DF 1D-CNN | Google Colab, NVIDIA T4 GPU | epoch당 약 5초 (로컬 CPU는 epoch당 약 8분) |
@@ -499,4 +500,4 @@ ML/
 | 강리현 | open-world 시나리오 실험(E1~E10)·test 및 데이터 불균형 처리 |
 | 이지원 | closed-world 모델링 — 튜닝·DF 1D-CNN·앙상블·오류 분석 |
 | 최민서 | open-world 피처 그룹 permutation 중요도 분석 |
-| 유정민 | open-world 리포트 작성 및 시각 클러스터 피처 검증 |
+| 윤정민 | open-world 리포트 작성 및 시각 클러스터 피처 검증 |
